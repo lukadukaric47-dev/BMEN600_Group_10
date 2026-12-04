@@ -1,0 +1,27 @@
+# --- Data: never commit (CQ500 is CC BY-NC-SA 4.0; contains medical images) ---
+*.zip
+*.dcm
+*.dicom
+archive.zip
+
+# --- Generated output folders (contain DICOM-derived paths, previews, labels) ---
+scripts/BMEN600_CQ500_Deep_Report/
+scripts/BMEN600_CT_Visual_QC_Results/
+scripts/BMEN600_Brain_Alignment_Results/
+scripts/BMEN600_Brain_Alignment_v2_Results/
+scripts/BMEN600_ML_Results_v2/
+BMEN600_*_Results*/
+BMEN600_CQ500_Deep_Report/
+
+# --- Models / caches ---
+*.joblib
+__pycache__/
+*.pyc
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Aggregate, non-identifying results you choose to share go in results/ (tracked).

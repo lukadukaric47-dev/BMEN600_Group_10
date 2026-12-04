@@ -1,0 +1,13 @@
+numpy
+pandas
+scipy
+pillow
+matplotlib
+scikit-learn>=1.2
+joblib
+pydicom>=3.0
+
+# Needed to decode compressed CQ500 slices (JPEG Lossless / JPEG 2000)
+pylibjpeg
+pylibjpeg-libjpeg
+pylibjpeg-openjpeg
