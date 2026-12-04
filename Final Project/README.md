@@ -3,6 +3,8 @@
 **BMEN 600: Biomedical Engineering Foundations, University of Calgary (Fall 2026)**
 Dominic Daigle, Javeria Rafique, Luka Dukaric, Mohammadreza Roohitargh
 
+## Research question
+
 An interpretable, case-level machine-learning pipeline that asks one question:
 
 > Do simple left-right (bilateral) asymmetry features from a non-contrast head CT add value over conventional intensity features for detecting radiologist-labelled **midline shift (MLS)**?
@@ -40,18 +42,22 @@ Asymmetry carried almost all of the signal: adding intensity features to asymmet
 
 ---
 
-## Repository layout
+## Repository layout (file map)
 
 ```
-BMEN600_Group_10/
-├── README.md
-├── requirements.txt
-├── .gitignore
-└── scripts/
-    ├── BMEN600_CQ500_Inspector.py            # 1. Inventory the archive, link labels, read DICOM headers
-    ├── BMEN600_CT_Visual_QC.py               # 2. (optional) Visual preview montages of sampled slices
-    ├── BMEN600_CQ500_Brain_Alignment_v2.py   # 3. (optional) Mask / skull-axis QC with manual-review gate
-    └── BMEN600_ML_v2.py                      # 4. Frozen split, feature extraction, model training, holdout
+Final Project/
+├── README.md                  # this file: question, data access, file map, run steps
+├── requirements.txt           # Python packages
+├── LICENSE                    # MIT (code only)
+├── .gitignore                 # keeps data and per-case outputs out of git
+├── scripts/                   # all analysis code
+│   ├── BMEN600_CQ500_Inspector.py            # 1. Inventory archive, link labels, read DICOM headers
+│   ├── BMEN600_CT_Visual_QC.py               # 2. (optional) preview montages of sampled slices
+│   ├── BMEN600_CQ500_Brain_Alignment_v2.py   # 3. (optional) mask / skull-axis QC + manual-review gate
+│   ├── BMEN600_ML_v2.py                      # 4. frozen split, feature extraction, models, holdout
+│   └── BMEN600_Report_Tables.py              # 5. builds the report's tables and figures
+├── results/                   # aggregate tables written by script 5 (no per-case labels)
+└── figures/                   # report figures written by script 5
 ```
 
 Only the v2 version of the brain-alignment QC script is included; it supersedes v1 (it adds internal-air, mask-shape, slice-position and tilt-consistency checks plus a manual review template).
@@ -78,17 +84,29 @@ Scripts 2 and 3 were used during exploratory development to inspect images and t
 
 ## Getting started
 
-### 1. Requirements
+### 1. Platform and software
 
-- Python 3.9+
-- `pip install -r requirements.txt`
+- **Platform:** developed and run on Windows 10/11 (PowerShell). The code is plain Python with no OS-specific calls, so it should also run on macOS and Linux, but the full pipeline was only run on Windows. Commands below use `python`; on Windows you may use `py` instead.
+- **Language:** Python 3.9 or newer.
+- **Packages:** NumPy, pandas, SciPy, Pillow, matplotlib, scikit-learn (>= 1.2), joblib, pydicom (>= 3.0), plus optional `pylibjpeg` decoders. All are listed in `requirements.txt`.
+- **Install:**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
 
 `pydicom >= 3.0` is needed because the visual QC script imports `pydicom.pixels.processing`. Many CQ500 slices use compressed transfer syntaxes (e.g. JPEG Lossless), so the optional `pylibjpeg` packages in `requirements.txt` are effectively required to decode them.
 
-### 2. Get the data (not included in this repo)
+### 2. Dataset and how to access it (not included in this repo)
 
-Download CQ500 from Kaggle: <https://www.kaggle.com/datasets/crawford/qureai-headct>
-Place `archive.zip` **inside the `scripts/` folder**. All scripts resolve paths relative to their own location, and they read slices directly from the zip (it is never extracted).
+**Dataset:** CQ500 head CT dataset (491 non-contrast head CT scans, each read by three radiologists), introduced by Chilamkurthy et al. (Lancet 2018) and distributed by Qure.ai via Kaggle.
+
+**Access:**
+1. Create a free Kaggle account and open <https://www.kaggle.com/datasets/crawford/qureai-headct>.
+2. Accept the dataset's terms and download the dataset as `archive.zip` (the script comments describe it as roughly 27 GB, so check your disk space). It contains the DICOM images plus `reads.csv` (radiologist labels) and `prediction_probabilities.csv`.
+3. Place `archive.zip` **inside the `scripts/` folder**. All scripts resolve paths relative to their own location and read slices directly from the zip (it is never extracted).
 
 > CQ500 is licensed **CC BY-NC-SA 4.0** for non-commercial research. Do **not** commit the archive, DICOM files, previews, or label tables to a public repository. The `.gitignore` already excludes them.
 
@@ -116,6 +134,9 @@ python BMEN600_ML_v2.py --mode train      # CV model selection + ONE holdout eva
 
 # ...or extract and train in one go
 python BMEN600_ML_v2.py --mode all
+
+# 5. Build the report's tables and figures into ../results and ../figures
+python BMEN600_Report_Tables.py
 ```
 
 The Inspector reads every DICOM header in the archive (roughly 165,000 files), so the first run takes a while. Feature extraction checkpoints after every case and can be interrupted and resumed.
@@ -128,6 +149,25 @@ Output folders are created next to the scripts:
 | Visual QC | `BMEN600_CT_Visual_QC_Results/` |
 | Alignment QC v2 | `BMEN600_Brain_Alignment_v2_Results/` |
 | ML v2 | `BMEN600_ML_Results_v2/` |
+| Report tables | `../results/` and `../figures/` |
+
+## Expected outputs: which script produces what
+
+The **primary result** (holdout ROC-AUC, AP, sensitivity, specificity and CIs) is produced by `BMEN600_ML_v2.py --mode train` and written to `holdout_metrics.csv`. `BMEN600_Report_Tables.py` then collects the report's tables and figures:
+
+| Report item | Produced by | Output file |
+|---|---|---|
+| Section 4.1 cohort counts, Figure 1 (case flow) | `BMEN600_Report_Tables.py` (from Inspector + ML outputs) | `results/table_case_flow.csv`, `figures/fig1_case_flow.png` |
+| Section 4.2-4.3 CV results, Figure 2 (ROC-AUC and AP, six configurations + acquisition control) | `BMEN600_ML_v2.py` computes; `BMEN600_Report_Tables.py` draws | `results/table_cv_model_comparison.csv`, `figures/fig2_cv_comparison.png` |
+| Section 4.2 holdout metrics and bootstrap CIs | `BMEN600_ML_v2.py` | `results/table_holdout_metrics.csv` |
+| Figure 3 (holdout ROC and precision-recall curves) | `BMEN600_ML_v2.py` | `figures/fig3_holdout_roc_pr.png` |
+| Figure 4 (holdout confusion matrix) | `BMEN600_ML_v2.py` | `figures/fig4_holdout_confusion_matrix.png` |
+| Section 4.4 error analysis by radiologist agreement (4/75 unanimous, 5/9 split) | `BMEN600_Report_Tables.py` | `results/table_reader_agreement_errors.csv` |
+| Table 1 (slice-level descriptors) | defined in code (`INTENSITY_BASE`, `ASYMMETRY_BASE`, `slice_features` in `BMEN600_ML_v2.py`) | n/a |
+
+Supplementary plots from the ML run are copied to `figures/figS1_model_ap_comparison.png` and `figures/figS2_train_oof_roc_pr.png`.
+
+The numbers in a fresh run should match the report because the split and all models use seed 600, but they depend on the exact CQ500 download and package versions.
 
 ## Methods summary
 
@@ -160,7 +200,7 @@ Asymmetry is measured after reflecting one hemisphere across the skull axis (Gau
 
 AP is the primary metric because MLS prevalence is low (about 13%); ROC-AUC, sensitivity, specificity, precision, balanced accuracy, F1 and the confusion matrix are also reported.
 
-## Key outputs (`BMEN600_ML_Results_v2/`)
+## Raw ML outputs (`scripts/BMEN600_ML_Results_v2/`, kept local, not committed)
 
 | File | Contents |
 |---|---|
@@ -193,5 +233,11 @@ AP is the primary metric because MLS prevalence is low (about 13%); ROC-AUC, sen
 - **Dataset:** Chilamkurthy S, et al. *Deep learning algorithms for detection of critical findings in head CT scans: a retrospective study.* Lancet. 2018;392(10162):2388–2396. https://doi.org/10.1016/S0140-6736(18)31645-3
 - **Dataset license:** CC BY-NC-SA 4.0 (CQ500, via Qure.ai / Kaggle).
 - **Code license:** MIT (see `LICENSE`). The MIT license covers this code only, not the CQ500 data.
+
+## Submitted version
+
+The version of this repository submitted for grading is the commit tagged **`final-submission`**
+(<https://github.com/lukadukaric47-dev/BMEN600_Group_10/releases/tag/final-submission>).
+The exact commit ID is given in the course submission.
 
 If you use this work, please cite the course report: *Comparing Bilateral Asymmetry and Global Intensity Features for Detecting Midline Shift in Brain Computed Tomography Scans*, BMEN 600, University of Calgary, December 2026.
