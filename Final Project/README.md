@@ -236,8 +236,7 @@ AP is the primary metric because MLS prevalence is low (about 13%); ROC-AUC, sen
 
 ## Submitted version
 
-The version of this repository submitted for grading is the commit tagged **`final-submission`**
-(<https://github.com/lukadukaric47-dev/BMEN600_Group_10/releases/tag/final-submission>).
-The exact commit ID is given in the course submission.
+The version submitted for grading is the commit given in the course submission (commit ID and link).
+Every commit can be browsed at <https://github.com/lukadukaric47-dev/BMEN600_Group_10/commits/main>.
 
 If you use this work, please cite the course report: *Comparing Bilateral Asymmetry and Global Intensity Features for Detecting Midline Shift in Brain Computed Tomography Scans*, BMEN 600, University of Calgary, December 2026.
